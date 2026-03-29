@@ -11,18 +11,48 @@
   </style>
 </head>
 <body>
-  <div id="controls">
-      <button id="themeToggleBtn">Toggle Theme</button>
-      <button id="toggleBtn">Pause</button>
+  <!-- 右侧科幻 HUD 面板 -->
+  <div id="hud-panel" class="hud-panel">
+    <div class="hud-header">
+      <h2 class="hud-title">SOLAR SYSTEM HUD</h2>
+      <div class="hud-controls">
+        <button id="pauseBtn" class="hud-btn hud-btn-pause">
+          <span class="btn-icon">⏸</span>
+          <span class="btn-text">PAUSE</span>
+        </button>
+      </div>
+    </div>
+    
+    <div class="planet-list">
+      <!-- 行星按钮将通过 JavaScript 动态生成 -->
+    </div>
+    
+    <!-- 行星详情面板 -->
+    <div id="planet-info" class="planet-info-panel hidden">
+      <div class="info-header">
+        <h3 id="info-planet-name">Planet</h3>
+        <span class="planet-icon" id="info-planet-icon"></span>
+      </div>
+      <div class="info-content">
+        <div class="info-row">
+          <span class="info-label">ORBIT RADIUS</span>
+          <span class="info-value" id="info-radius">0 AU</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">ORBIT SPEED</span>
+          <span class="info-value" id="info-speed">0.000</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">PLANET SIZE</span>
+          <span class="info-value" id="info-size">0.0</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">DISTANCE TO SUN</span>
+          <span class="info-value" id="info-distance">0.0 AU</span>
+        </div>
+      </div>
+    </div>
   </div>
-
-  <div id="tooltip" class="tooltip hidden">
-  <div class="tooltip-arrow"></div>
-  <div class="tooltip-content">
-    <strong id="planetName">Planet</strong><br>
-    <span id="planetDetails">Details</span>
-  </div>
-</div>
 
 <!-- ✅ Load Three.js from unpkg (older version that supports global OrbitControls) -->
 <script src="https://unpkg.com/three@0.130.1/build/three.min.js"></script>

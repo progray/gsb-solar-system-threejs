@@ -1,119 +1,295 @@
-#controls {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  background-color: rgba(255, 255, 255, 0.85);
-  padding: 10px;
-  border-radius: 8px;
-  z-index: 10;
-  font-family: sans-serif;
-  max-height: 90vh;
-  overflow-y: auto;
+/* 全局样式重置 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-#controls label {
-  font-size: 14px;
-  display: block;
-  margin: 8px 0 2px;
-}
-
-#controls input[type="range"] {
-  width: 120px;
-}
-
-#toggleBtn {
-  margin-top: 10px;
-  padding: 6px 12px;
-  font-size: 14px;
-  background-color: #333;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-#toggleBtn:hover {
-  background-color: #555;
-}
-
-/* Default light theme */
 body {
-  background-color: white;
-  color: black;
+  font-family: 'Segoe UI', 'Roboto', sans-serif;
+  overflow: hidden;
+  background-color: #000000;
+  color: #00ffff;
+  user-select: none;
 }
 
-#controls.light {
-  background-color: rgba(255, 255, 255, 0.85);
-  color: #000;
-}
-
-#controls.dark {
-  background-color: rgba(34, 34, 34, 0.85);
-  color: #fff;
-}
-
-button {
-  margin: 4px 0;
-  padding: 6px 12px;
-  font-size: 14px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-#controls.dark button {
-  background-color: #444;
-  color: #fff;
-}
-
-#controls.light button {
-  background-color: #eee;
-  color: #000;
-}
-
-.tooltip {
+/* 主 HUD 面板 - 玻璃拟态效果 */
+.hud-panel {
   position: absolute;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #ccc;
+  top: 0;
+  right: 0;
+  width: 320px;
+  height: 100vh;
+  background: rgba(0, 20, 40, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-left: 1px solid rgba(0, 255, 255, 0.3);
+  box-shadow: 
+    -10px 0 30px rgba(0, 255, 255, 0.1),
+    inset -5px 0 10px rgba(0, 255, 255, 0.05);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  z-index: 100;
+  animation: panelFadeIn 0.5s ease-out;
+}
+
+@keyframes panelFadeIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* HUD 头部 */
+.hud-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 15px;
+  border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+}
+
+.hud-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #00ffff;
+  text-shadow: 
+    0 0 10px rgba(0, 255, 255, 0.8),
+    0 0 20px rgba(0, 255, 255, 0.4),
+    0 0 30px rgba(0, 255, 255, 0.2);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.hud-controls {
+  display: flex;
+  gap: 10px;
+}
+
+/* HUD 按钮样式 */
+.hud-btn {
+  background: rgba(0, 255, 255, 0.1);
+  border: 1px solid rgba(0, 255, 255, 0.5);
   border-radius: 8px;
-  padding: 8px 12px;
-  pointer-events: none;
-  font-family: sans-serif;
-  font-size: 14px;
-  z-index: 10;
-  transition: opacity 0.2s;
+  color: #00ffff;
+  padding: 8px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
-.tooltip-arrow {
-  position: absolute;
-  top: 100%;
-  left: 20px;
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 6px solid rgba(255, 255, 255, 0.95);
+.hud-btn:hover {
+  background: rgba(0, 255, 255, 0.2);
+  box-shadow: 
+    0 0 15px rgba(0, 255, 255, 0.3),
+    inset 0 0 10px rgba(0, 255, 255, 0.1);
+  transform: scale(1.02);
+}
+
+.hud-btn:active {
+  transform: scale(0.98);
+}
+
+.btn-icon {
+  font-size: 14px;
+}
+
+/* 行星列表 */
+.planet-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 5px;
+}
+
+.planet-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.planet-list::-webkit-scrollbar-track {
+  background: rgba(0, 255, 255, 0.1);
+  border-radius: 2px;
+}
+
+.planet-list::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 255, 0.5);
+  border-radius: 2px;
+}
+
+.planet-btn {
+  background: rgba(0, 255, 255, 0.05);
+  border: 1px solid rgba(0, 255, 255, 0.2);
+  border-radius: 8px;
+  color: #00ffff;
+  padding: 12px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.3s ease;
+  text-align: left;
+}
+
+.planet-btn:hover {
+  background: rgba(0, 255, 255, 0.15);
+  border-color: rgba(0, 255, 255, 0.5);
+  box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+  transform: translateX(-5px);
+}
+
+.planet-btn.active {
+  background: rgba(0, 255, 255, 0.2);
+  border-color: rgba(0, 255, 255, 0.8);
+  box-shadow: 
+    0 0 20px rgba(0, 255, 255, 0.3),
+    inset 0 0 10px rgba(0, 255, 255, 0.1);
+}
+
+.planet-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  background: rgba(0, 255, 255, 0.1);
+  border: 1px solid rgba(0, 255, 255, 0.5);
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+}
+
+.planet-name {
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* 行星详情面板 */
+.planet-info-panel {
+  background: rgba(0, 10, 20, 0.8);
+  border: 1px solid rgba(0, 255, 255, 0.4);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 
+    0 0 30px rgba(0, 255, 255, 0.15),
+    inset 0 0 15px rgba(0, 255, 255, 0.05);
+  transition: all 0.5s ease;
+  animation: infoPanelSlideIn 0.4s ease-out;
+}
+
+@keyframes infoPanelSlideIn {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .hidden {
-  display: none;
-}
-/* Light Theme Tooltip */
-.tooltip.light {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #ccc;
-  color: #000;
-}
-.tooltip.light .tooltip-arrow {
-  border-top-color: rgba(255, 255, 255, 0.95);
+  display: none !important;
 }
 
-/* Dark Theme Tooltip */
-.tooltip.dark {
-  background: rgba(20, 20, 20, 0.95);
-  border: 1px solid #666;
-  color: #fff;
+.info-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(0, 255, 255, 0.2);
 }
-.tooltip.dark .tooltip-arrow {
-  border-top-color: rgba(20, 20, 20, 0.95);
+
+.info-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #00ffff;
+  text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.info-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(0, 255, 255, 0.1);
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  font-size: 11px;
+  color: rgba(0, 255, 255, 0.7);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.info-value {
+  font-size: 13px;
+  color: #00ffff;
+  font-weight: 600;
+  text-shadow: 0 0 8px rgba(0, 255, 255, 0.4);
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .hud-panel {
+    width: 280px;
+    padding: 15px;
+  }
+  
+  .hud-title {
+    font-size: 16px;
+  }
+}
+
+/* 动画效果 */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.planet-btn.active .planet-icon {
+  animation: pulse 1.5s infinite;
+}
+
+/* 光标效果 */
+.planet-btn, .hud-btn {
+  cursor: pointer;
+}
+
+/* 性能优化 */
+.hud-panel, .planet-info-panel, .planet-btn {
+  will-change: transform, opacity;
 }
