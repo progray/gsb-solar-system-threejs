@@ -4,36 +4,73 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>3D Solar System</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/hud.css">
   <style>
     body { margin: 0; overflow: hidden; }
     canvas { display: block; }
   </style>
 </head>
 <body>
-  <div id="controls">
-      <button id="themeToggleBtn">Toggle Theme</button>
-      <button id="toggleBtn">Pause</button>
+  <div class="hud-panel">
+    <div class="hud-header">
+      <div class="hud-title">
+        <span class="neon-text">SOLAR SYSTEM</span>
+      </div>
+      <div class="hud-status">
+        <span class="status-dot"></span>
+        <span class="status-text">ACTIVE</span>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <button id="toggleBtn" class="hud-btn">
+        <span class="btn-icon">⏸</span>
+        <span class="btn-text">PAUSE</span>
+      </button>
+      <button id="resetBtn" class="hud-btn">
+        <span class="btn-icon">⟲</span>
+        <span class="btn-text">RESET</span>
+      </button>
+      <button id="autoTourBtn" class="hud-btn">
+        <span class="btn-icon">🚀</span>
+        <span class="btn-text">AUTO-TOUR</span>
+      </button>
+    </div>
+
+    <div class="hud-divider"></div>
+
+    <div class="planet-info hidden">
+      <div class="info-header">
+        <h2 class="planet-name neon-text" id="planetName">SELECT A PLANET</h2>
+      </div>
+      <div class="info-content">
+        <div class="info-row">
+          <span class="info-label">ORBIT RADIUS</span>
+          <span class="info-value" id="orbitRadius">-</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">ORBIT SPEED</span>
+          <span class="info-value" id="orbitSpeed">-</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">POSITION</span>
+          <span class="info-value" id="position">-</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">STATUS</span>
+          <span class="info-value" id="status">-</span>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div id="tooltip" class="tooltip hidden">
-  <div class="tooltip-arrow"></div>
-  <div class="tooltip-content">
-    <strong id="planetName">Planet</strong><br>
-    <span id="planetDetails">Details</span>
-  </div>
-</div>
+  <script src="https://unpkg.com/three@0.130.1/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.130.1/examples/js/controls/OrbitControls.js"></script>
 
-<!-- ✅ Load Three.js from unpkg (older version that supports global OrbitControls) -->
-<script src="https://unpkg.com/three@0.130.1/build/three.min.js"></script>
-
-<!-- ✅ Load OrbitControls for r130 from unpkg -->
-<script src="https://unpkg.com/three@0.130.1/examples/js/controls/OrbitControls.js"></script>
-
-<!-- ✅ Your custom script -->
-<script src="script.js"></script>
-
-
+  <script src="js/config.js"></script>
+  <script src="js/solarSystem.js"></script>
+  <script src="js/hudUI.js"></script>
+  <script src="js/main.js"></script>
 
 </body>
 </html>
