@@ -9,6 +9,11 @@
     body { margin: 0; overflow: hidden; }
     canvas { display: block; }
   </style>
+  <script src="themeManager.js"></script>
+  <script src="sceneInteractions.js"></script>
+  <script src="infoPanel.js"></script>
+  <script src="eventHandlers.js"></script>
+  <script src="script.js"></script>
 </head>
 <body>
   <div id="controls">
@@ -24,16 +29,29 @@
   </div>
 </div>
 
+<div id="infoPanel" class="infoPanel hidden">
+  <div class="infoPanelTitle">
+    <strong id="infoPanelName">Planet</strong>
+  </div>
+  <div class="infoPanelContent">
+    <div class="infoPanelRow">
+      <span class="infoPanelLabel">轨道半径:</span>
+      <span id="infoPanelRadius">-</span>
+    </div>
+    <div class="infoPanelRow">
+      <span class="infoPanelLabel">运行速度:</span>
+      <span id="infoPanelSpeed">-</span>
+    </div>
+  </div>
+</div>
+
+<button id="resetViewBtn" class="resetViewBtn hidden">返回总览</button>
+
 <!-- ✅ Load Three.js from unpkg (older version that supports global OrbitControls) -->
 <script src="https://unpkg.com/three@0.130.1/build/three.min.js"></script>
 
 <!-- ✅ Load OrbitControls for r130 from unpkg -->
 <script src="https://unpkg.com/three@0.130.1/examples/js/controls/OrbitControls.js"></script>
-
-<!-- ✅ Your custom script -->
-<script src="script.js"></script>
-
-
 
 </body>
 </html>

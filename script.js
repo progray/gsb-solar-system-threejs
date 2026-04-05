@@ -1,4 +1,3 @@
-// === Scene Setup ===
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 1000);
 camera.position.set(50, 30, 100);
@@ -8,20 +7,18 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
-// === Orbit Controls ===
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 
-// === Lighting ===
+saveDefaultCameraState(camera, controls);
+
 const light = new THREE.PointLight(0xffffff, 2, 300);
 light.position.set(0, 0, 0);
 scene.add(light);
 
-// === Texture Loader ===
 const textureLoader = new THREE.TextureLoader();
 
-// === Add Stars ===
 function addStars() {
   const starGeometry = new THREE.BufferGeometry();
   const starCount = 1000;
@@ -49,14 +46,12 @@ function addStars() {
 }
 addStars();
 
-// === Add Sun ===
 const sunTexture = textureLoader.load("textures/sun.jpg");
 const sunGeometry = new THREE.SphereGeometry(5, 32, 32);
 const sunMaterial = new THREE.MeshBasicMaterial({ map: sunTexture });
 const sun = new THREE.Mesh(sunGeometry, sunMaterial);
 scene.add(sun);
 
-// === Planet Data ===
 const planetsData = [
   { name: "Mercury", texture: "mercury.jpg", size: 0.5, radius: 8, speed: 0.02 },
   { name: "Venus",   texture: "venus.jpg",   size: 0.9, radius: 11, speed: 0.015 },
@@ -68,7 +63,6 @@ const planetsData = [
   { name: "Neptune", texture: "neptune.jpg", size: 1.5, radius: 44, speed: 0.003 }
 ];
 
-// === Create Planets + UI ===
 const controlsDiv = document.getElementById('controls');
 const planets = [];
 
@@ -79,7 +73,6 @@ planetsData.forEach((data) => {
   const mesh = new THREE.Mesh(geometry, material);
   scene.add(mesh);
 
-  // UI slider
   const label = document.createElement('label');
   label.innerText = `${data.name} Speed:`;
 
@@ -102,7 +95,6 @@ planetsData.forEach((data) => {
   });
 });
 
-// === Pause Button ===
 let isPaused = false;
 const toggleBtn = document.getElementById('toggleBtn');
 toggleBtn.addEventListener('click', () => {
@@ -110,30 +102,8 @@ toggleBtn.addEventListener('click', () => {
   toggleBtn.textContent = isPaused ? "Resume" : "Pause";
 });
 
-// === Theme Toggle ===
 const themeToggleBtn = document.getElementById('themeToggleBtn');
-const controlsContainer = document.getElementById('controls');
-let isDarkMode = false;
-themeToggleBtn.addEventListener('click', () => {
-  isDarkMode = !isDarkMode;
-  tooltip.classList.toggle("dark", isDarkMode);
-  tooltip.classList.toggle("light", !isDarkMode);
-
-  if (isDarkMode) {
-    controlsContainer.classList.remove('light');
-    controlsContainer.classList.add('dark');
-    document.body.style.backgroundColor = '#000';
-  } else {
-    controlsContainer.classList.remove('dark');
-    controlsContainer.classList.add('light');
-    document.body.style.backgroundColor = '#fff';
-  }
-});
-window.onload = () => {
-  controlsContainer.classList.add('dark');
-  tooltip.classList.add('dark');
-};
-
+themeToggleBtn.addEventListener('click', toggleTheme);
 
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
@@ -141,12 +111,24 @@ const tooltip = document.getElementById("tooltip");
 const planetNameEl = document.getElementById("planetName");
 const planetDetailsEl = document.getElementById("planetDetails");
 
-window.addEventListener("mousemove", (event) => {
-  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-  mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+function handleFocusChange(planet) {
+  focusOnPlanet(planet, camera, controls, (p) => {
+    showPlanetInfo(p);
+    hideTooltip();
+  });
+}
+
+initEventHandlers({
+  raycaster: raycaster,
+  mouse: mouse,
+  tooltip: tooltip,
+  planetNameEl: planetNameEl,
+  planetDetailsEl: planetDetailsEl,
+  planets: planets,
+  camera: camera,
+  focusChangeCallback: handleFocusChange
 });
 
-// === Animate ===
 function animate() {
   requestAnimationFrame(animate);
 
@@ -160,42 +142,25 @@ function animate() {
 
   controls.update();
 
-  raycaster.setFromCamera(mouse, camera);
-const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
-
-if (intersects.length > 0) {
-  const intersected = intersects[0].object;
-  const planet = planets.find(p => p.mesh === intersected);
-
-  if (planet) {
-    // Update tooltip
-    planetNameEl.textContent = planet.name;
-    planetDetailsEl.innerHTML = `
-      Radius: ${planet.radius} AU<br>
-      Speed: ${planet.getSpeed().toFixed(3)}
-    `;
-
-    // Convert 3D position to 2D screen position
-    const vector = planet.mesh.position.clone().project(camera);
-    const screenX = (vector.x + 1) / 2 * window.innerWidth;
-    const screenY = (-vector.y + 1) / 2 * window.innerHeight;
-
-    tooltip.style.left = `${screenX - 50}px`; // shift left slightly for center alignment
-    tooltip.style.top = `${screenY - 70}px`;  // move above the planet
-    tooltip.classList.remove("hidden");
+  if (!getFocusTarget()) {
+    updateTooltip();
   }
-} else {
-  tooltip.classList.add("hidden");
-}
 
   renderer.render(scene, camera);
 }
 
 animate();
 
-// === Responsive ===
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+initThemeManager();
+
+initInfoPanel(() => {
+  resetCamera(camera, controls, () => {
+    hidePlanetInfo();
+  });
 });
