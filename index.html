@@ -14,6 +14,13 @@
   <div id="controls">
       <button id="themeToggleBtn">Toggle Theme</button>
       <button id="toggleBtn">Pause</button>
+      <button id="back-to-overview" class="hidden">返回总览</button>
+  </div>
+
+  <div id="info-panel" class="info-panel hidden">
+    <h2 id="planet-name">Planet</h2>
+    <p id="planet-radius">轨道半径: 0 AU</p>
+    <p id="planet-speed">运行速度: 0.000</p>
   </div>
 
   <div id="tooltip" class="tooltip hidden">
@@ -31,7 +38,10 @@
 <script src="https://unpkg.com/three@0.130.1/examples/js/controls/OrbitControls.js"></script>
 
 <!-- ✅ Your custom script -->
-<script src="script.js"></script>
+<script type="module" src="script.js"></script>
+<script type="module" src="camera-controls.js"></script>
+<script type="module" src="info-panel.js"></script>
+<script type="module" src="event-handlers.js"></script>
 
 
 

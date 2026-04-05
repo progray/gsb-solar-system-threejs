@@ -1,4 +1,8 @@
 // === Scene Setup ===
+import { initCameraControls } from './camera-controls.js';
+import { initInfoPanel } from './info-panel.js';
+import { initEventHandlers } from './event-handlers.js';
+
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 1000);
 camera.position.set(50, 30, 100);
@@ -12,6 +16,10 @@ document.body.appendChild(renderer.domElement);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
+
+// === Initialize Modules ===
+initCameraControls(camera, controls);
+initInfoPanel();
 
 // === Lighting ===
 const light = new THREE.PointLight(0xffffff, 2, 300);
@@ -102,6 +110,11 @@ planetsData.forEach((data) => {
   });
 });
 
+// === Initialize Event Handlers ===
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+initEventHandlers(raycaster, mouse, camera, planets);
+
 // === Pause Button ===
 let isPaused = false;
 const toggleBtn = document.getElementById('toggleBtn');
@@ -113,11 +126,17 @@ toggleBtn.addEventListener('click', () => {
 // === Theme Toggle ===
 const themeToggleBtn = document.getElementById('themeToggleBtn');
 const controlsContainer = document.getElementById('controls');
+const infoPanel = document.getElementById('info-panel');
 let isDarkMode = false;
 themeToggleBtn.addEventListener('click', () => {
   isDarkMode = !isDarkMode;
   tooltip.classList.toggle("dark", isDarkMode);
   tooltip.classList.toggle("light", !isDarkMode);
+
+  if (infoPanel) {
+    infoPanel.classList.toggle("dark", isDarkMode);
+    infoPanel.classList.toggle("light", !isDarkMode);
+  }
 
   if (isDarkMode) {
     controlsContainer.classList.remove('light');
@@ -132,11 +151,10 @@ themeToggleBtn.addEventListener('click', () => {
 window.onload = () => {
   controlsContainer.classList.add('dark');
   tooltip.classList.add('dark');
+  if (infoPanel) infoPanel.classList.add('dark');
 };
 
 
-const raycaster = new THREE.Raycaster();
-const mouse = new THREE.Vector2();
 const tooltip = document.getElementById("tooltip");
 const planetNameEl = document.getElementById("planetName");
 const planetDetailsEl = document.getElementById("planetDetails");
