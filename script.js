@@ -8,6 +8,11 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
+// === Time Tracking ===
+const clock = new THREE.Clock();
+let lastElapsedTime = 0;
+let pauseStartTime = 0;
+
 // === Orbit Controls ===
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -98,7 +103,8 @@ planetsData.forEach((data) => {
     mesh: mesh,
     radius: data.radius,
     angle: Math.random() * Math.PI * 2,
-    getSpeed: () => parseFloat(slider.value)
+    getSpeed: () => parseFloat(slider.value),
+    accumulatedTime: 0
   });
 });
 
@@ -106,6 +112,12 @@ planetsData.forEach((data) => {
 let isPaused = false;
 const toggleBtn = document.getElementById('toggleBtn');
 toggleBtn.addEventListener('click', () => {
+  if (isPaused) {
+    const pauseDuration = clock.getElapsedTime() - pauseStartTime;
+    lastElapsedTime += pauseDuration;
+  } else {
+    pauseStartTime = clock.getElapsedTime();
+  }
   isPaused = !isPaused;
   toggleBtn.textContent = isPaused ? "Resume" : "Pause";
 });
@@ -151,8 +163,13 @@ function animate() {
   requestAnimationFrame(animate);
 
   if (!isPaused) {
+    const elapsedTime = clock.getElapsedTime();
+    const deltaTime = elapsedTime - lastElapsedTime;
+    lastElapsedTime = elapsedTime;
+
     planets.forEach((planet) => {
-      planet.angle += planet.getSpeed();
+      planet.accumulatedTime += deltaTime;
+      planet.angle = planet.accumulatedTime * planet.getSpeed();
       planet.mesh.position.x = planet.radius * Math.cos(planet.angle);
       planet.mesh.position.z = planet.radius * Math.sin(planet.angle);
     });
