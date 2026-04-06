@@ -102,12 +102,21 @@ planetsData.forEach((data) => {
   });
 });
 
+// === Clock Setup ===
+const clock = new THREE.Clock();
+let lastElapsedTime = 0;
+
 // === Pause Button ===
 let isPaused = false;
 const toggleBtn = document.getElementById('toggleBtn');
 toggleBtn.addEventListener('click', () => {
   isPaused = !isPaused;
   toggleBtn.textContent = isPaused ? "Resume" : "Pause";
+  if (!isPaused) {
+    // Reset clock when resuming to avoid time jump
+    clock.start();
+    lastElapsedTime = clock.getElapsedTime();
+  }
 });
 
 // === Theme Toggle ===
@@ -151,8 +160,12 @@ function animate() {
   requestAnimationFrame(animate);
 
   if (!isPaused) {
+    const currentTime = clock.getElapsedTime();
+    const deltaTime = currentTime - lastElapsedTime;
+    lastElapsedTime = currentTime;
+
     planets.forEach((planet) => {
-      planet.angle += planet.getSpeed();
+      planet.angle += planet.getSpeed() * deltaTime * 60; // Multiply by 60 to maintain similar speed to original
       planet.mesh.position.x = planet.radius * Math.cos(planet.angle);
       planet.mesh.position.z = planet.radius * Math.sin(planet.angle);
     });
