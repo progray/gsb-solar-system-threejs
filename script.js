@@ -146,6 +146,189 @@ window.addEventListener("mousemove", (event) => {
   mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 });
 
+// === Asteroid Belt ===
+let asteroids = [];
+let asteroidGroup = new THREE.Group();
+let asteroidBeltEnabled = true;
+let asteroidCount = 50;
+const asteroidMinRadius = 20;
+const asteroidMaxRadius = 23;
+
+function createAsteroid() {
+  const size = Math.random() * 0.3 + 0.1;
+  const geometry = new THREE.SphereGeometry(size, 8, 8);
+  const color = new THREE.Color().setHSL(0.1, 0.2, 0.3 + Math.random() * 0.2);
+  const material = new THREE.MeshStandardMaterial({
+    color: color,
+    roughness: 0.8,
+    metalness: 0.2
+  });
+  const asteroid = new THREE.Mesh(geometry, material);
+  
+  const radius = asteroidMinRadius + Math.random() * (asteroidMaxRadius - asteroidMinRadius);
+  const angle = Math.random() * Math.PI * 2;
+  const inclination = (Math.random() - 0.5) * 0.5;
+  
+  asteroid.position.x = radius * Math.cos(angle);
+  asteroid.position.y = inclination * radius;
+  asteroid.position.z = radius * Math.sin(angle);
+  
+  asteroid.userData = {
+    originalColor: color.clone(),
+    originalPosition: asteroid.position.clone(),
+    radius: radius,
+    angle: angle,
+    inclination: inclination,
+    speed: 0.005 + Math.random() * 0.005,
+    isHovered: false,
+    hoverOffset: new THREE.Vector3()
+  };
+  
+  return asteroid;
+}
+
+function createAsteroidBelt() {
+  asteroidGroup.clear();
+  asteroids = [];
+  
+  for (let i = 0; i < asteroidCount; i++) {
+    const asteroid = createAsteroid();
+    asteroidGroup.add(asteroid);
+    asteroids.push(asteroid);
+  }
+  
+  if (asteroidBeltEnabled) {
+    scene.add(asteroidGroup);
+  }
+}
+
+function updateAsteroidBelt() {
+  if (!asteroidBeltEnabled) return;
+  
+  asteroids.forEach(asteroid => {
+    const userData = asteroid.userData;
+    
+    if (!isPaused) {
+      userData.angle += userData.speed;
+      userData.originalPosition.x = userData.radius * Math.cos(userData.angle);
+      userData.originalPosition.y = userData.inclination * userData.radius;
+      userData.originalPosition.z = userData.radius * Math.sin(userData.angle);
+    }
+    
+    if (userData.isHovered) {
+      asteroid.position.copy(userData.originalPosition).add(userData.hoverOffset);
+    } else {
+      asteroid.position.lerp(userData.originalPosition, 0.1);
+    }
+  });
+}
+
+function toggleAsteroidBelt(enabled) {
+  asteroidBeltEnabled = enabled;
+  if (enabled) {
+    scene.add(asteroidGroup);
+  } else {
+    scene.remove(asteroidGroup);
+  }
+}
+
+function updateAsteroidCount(count) {
+  asteroidCount = count;
+  createAsteroidBelt();
+}
+
+// === Asteroid Belt UI ===
+function createAsteroidControls() {
+  const controlsDiv = document.getElementById('controls');
+  
+  const separator = document.createElement('hr');
+  separator.style.margin = '10px 0';
+  separator.style.border = 'none';
+  separator.style.borderTop = '1px solid rgba(255,255,255,0.3)';
+  controlsDiv.appendChild(separator);
+  
+  const asteroidLabel = document.createElement('label');
+  asteroidLabel.innerText = 'Asteroid Belt:';
+  asteroidLabel.style.fontWeight = 'bold';
+  controlsDiv.appendChild(asteroidLabel);
+  
+  const toggleContainer = document.createElement('div');
+  toggleContainer.style.display = 'flex';
+  toggleContainer.style.alignItems = 'center';
+  toggleContainer.style.margin = '5px 0';
+  
+  const toggleCheckbox = document.createElement('input');
+  toggleCheckbox.type = 'checkbox';
+  toggleCheckbox.id = 'asteroidToggle';
+  toggleCheckbox.checked = asteroidBeltEnabled;
+  toggleCheckbox.style.marginRight = '8px';
+  
+  const toggleLabel = document.createElement('label');
+  toggleLabel.htmlFor = 'asteroidToggle';
+  toggleLabel.innerText = 'Show Asteroid Belt';
+  
+  toggleContainer.appendChild(toggleCheckbox);
+  toggleContainer.appendChild(toggleLabel);
+  controlsDiv.appendChild(toggleContainer);
+  
+  const countLabel = document.createElement('label');
+  countLabel.innerText = `Asteroid Count: ${asteroidCount}`;
+  countLabel.id = 'asteroidCountLabel';
+  controlsDiv.appendChild(countLabel);
+  
+  const countSlider = document.createElement('input');
+  countSlider.type = 'range';
+  countSlider.id = 'asteroidCountSlider';
+  countSlider.min = '10';
+  countSlider.max = '200';
+  countSlider.step = '10';
+  countSlider.value = asteroidCount;
+  controlsDiv.appendChild(countSlider);
+  
+  toggleCheckbox.addEventListener('change', (e) => {
+    toggleAsteroidBelt(e.target.checked);
+  });
+  
+  countSlider.addEventListener('input', (e) => {
+    const count = parseInt(e.target.value);
+    document.getElementById('asteroidCountLabel').innerText = `Asteroid Count: ${count}`;
+  });
+  
+  countSlider.addEventListener('change', (e) => {
+    updateAsteroidCount(parseInt(e.target.value));
+  });
+}
+
+// === Asteroid Hover Detection ===
+function checkAsteroidHover() {
+  if (!asteroidBeltEnabled) return;
+  
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(asteroids);
+  
+  asteroids.forEach(asteroid => {
+    asteroid.userData.isHovered = false;
+    asteroid.material.color.lerp(asteroid.userData.originalColor, 0.1);
+  });
+  
+  if (intersects.length > 0) {
+    const intersected = intersects[0].object;
+    intersected.userData.isHovered = true;
+    
+    const hoverColor = new THREE.Color(0xffff00);
+    intersected.material.color.lerp(hoverColor, 0.8);
+    
+    const direction = new THREE.Vector3()
+      .subVectors(intersected.position, camera.position)
+      .normalize();
+    intersected.userData.hoverOffset.copy(direction).multiplyScalar(0.5);
+  }
+}
+
+// === Initialize Asteroid Belt ===
+createAsteroidBelt();
+createAsteroidControls();
+
 // === Animate ===
 function animate() {
   requestAnimationFrame(animate);
@@ -158,40 +341,39 @@ function animate() {
     });
   }
 
+  updateAsteroidBelt();
+  checkAsteroidHover();
+
   controls.update();
 
   raycaster.setFromCamera(mouse, camera);
-const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
+  const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
 
-if (intersects.length > 0) {
-  const intersected = intersects[0].object;
-  const planet = planets.find(p => p.mesh === intersected);
+  if (intersects.length > 0) {
+    const intersected = intersects[0].object;
+    const planet = planets.find(p => p.mesh === intersected);
 
-  if (planet) {
-    // Update tooltip
-    planetNameEl.textContent = planet.name;
-    planetDetailsEl.innerHTML = `
-      Radius: ${planet.radius} AU<br>
-      Speed: ${planet.getSpeed().toFixed(3)}
-    `;
+    if (planet) {
+      planetNameEl.textContent = planet.name;
+      planetDetailsEl.innerHTML = `
+        Radius: ${planet.radius} AU<br>
+        Speed: ${planet.getSpeed().toFixed(3)}
+      `;
 
-    // Convert 3D position to 2D screen position
-    const vector = planet.mesh.position.clone().project(camera);
-    const screenX = (vector.x + 1) / 2 * window.innerWidth;
-    const screenY = (-vector.y + 1) / 2 * window.innerHeight;
+      const vector = planet.mesh.position.clone().project(camera);
+      const screenX = (vector.x + 1) / 2 * window.innerWidth;
+      const screenY = (-vector.y + 1) / 2 * window.innerHeight;
 
-    tooltip.style.left = `${screenX - 50}px`; // shift left slightly for center alignment
-    tooltip.style.top = `${screenY - 70}px`;  // move above the planet
-    tooltip.classList.remove("hidden");
+      tooltip.style.left = `${screenX - 50}px`;
+      tooltip.style.top = `${screenY - 70}px`;
+      tooltip.classList.remove("hidden");
+    }
+  } else {
+    tooltip.classList.add("hidden");
   }
-} else {
-  tooltip.classList.add("hidden");
-}
 
   renderer.render(scene, camera);
 }
-
-animate();
 
 // === Responsive ===
 window.addEventListener("resize", () => {
@@ -199,3 +381,6 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+// === Start Animation ===
+animate();
