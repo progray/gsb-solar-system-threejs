@@ -117,3 +117,57 @@ button {
 .tooltip.dark .tooltip-arrow {
   border-top-color: rgba(20, 20, 20, 0.95);
 }
+
+/* Holographic Planet Labels */
+.planet-label {
+  position: absolute;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  color: #00ffff;
+  text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff, 0 0 30px #0088ff;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.85;
+  background: rgba(0, 50, 100, 0.3);
+  border: 1px solid rgba(0, 255, 255, 0.4);
+  border-radius: 4px;
+  padding: 6px 10px;
+  backdrop-filter: blur(2px);
+  box-shadow: 0 0 15px rgba(0, 255, 255, 0.3), inset 0 0 10px rgba(0, 255, 255, 0.1);
+  transition: opacity 0.3s;
+}
+
+.planet-label-name {
+  font-weight: bold;
+  font-size: 13px;
+  color: #00ffff;
+  margin-bottom: 2px;
+}
+
+.planet-label-coords {
+  font-size: 10px;
+  color: #88ccff;
+  letter-spacing: 0.5px;
+}
+
+.planet-label::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #00ffff, transparent);
+  opacity: 0.6;
+}
+
+.planet-label::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #00ffff, transparent);
+  opacity: 0.6;
+}

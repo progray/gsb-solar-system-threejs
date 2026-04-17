@@ -71,6 +71,21 @@ const planetsData = [
 // === Create Planets + UI ===
 const controlsDiv = document.getElementById('controls');
 const planets = [];
+const planetLabels = {};
+
+const majorPlanets = ["Earth", "Mars", "Jupiter", "Saturn"];
+
+function createPlanetLabel(planetName) {
+  const labelDiv = document.createElement('div');
+  labelDiv.className = 'planet-label';
+  labelDiv.id = `label-${planetName.toLowerCase()}`;
+  labelDiv.innerHTML = `
+    <div class="planet-label-name">${planetName}</div>
+    <div class="planet-label-coords">X: 0.00 Y: 0.00 Z: 0.00</div>
+  `;
+  document.body.appendChild(labelDiv);
+  return labelDiv;
+}
 
 planetsData.forEach((data) => {
   const geometry = new THREE.SphereGeometry(data.size, 32, 32);
@@ -93,13 +108,24 @@ planetsData.forEach((data) => {
   controlsDiv.appendChild(label);
   controlsDiv.appendChild(slider);
 
+  // Create holographic label for major planets
+  let labelElement = null;
+  if (majorPlanets.includes(data.name)) {
+    labelElement = createPlanetLabel(data.name);
+  }
+
   planets.push({
     name: data.name,
     mesh: mesh,
     radius: data.radius,
     angle: Math.random() * Math.PI * 2,
-    getSpeed: () => parseFloat(slider.value)
+    getSpeed: () => parseFloat(slider.value),
+    label: labelElement
   });
+
+  if (labelElement) {
+    planetLabels[data.name] = labelElement;
+  }
 });
 
 // === Pause Button ===
@@ -159,6 +185,45 @@ function animate() {
   }
 
   controls.update();
+
+  // Update planet labels
+  planets.forEach((planet) => {
+    if (planet.label) {
+      const mesh = planet.mesh;
+      const labelOffset = mesh.geometry.parameters.radius * 1.5 + 2;
+      
+      const labelPosition = new THREE.Vector3(
+        mesh.position.x,
+        mesh.position.y + labelOffset,
+        mesh.position.z
+      );
+      
+      const vector = labelPosition.clone().project(camera);
+      const screenX = (vector.x + 1) / 2 * window.innerWidth;
+      const screenY = (-vector.y + 1) / 2 * window.innerHeight;
+      
+      const coordsDiv = planet.label.querySelector('.planet-label-coords');
+      coordsDiv.textContent = `X: ${mesh.position.x.toFixed(2)} Y: ${mesh.position.y.toFixed(2)} Z: ${mesh.position.z.toFixed(2)}`;
+      
+      const labelWidth = planet.label.offsetWidth;
+      const labelHeight = planet.label.offsetHeight;
+      
+      planet.label.style.left = `${screenX - labelWidth / 2}px`;
+      planet.label.style.top = `${screenY - labelHeight}px`;
+      
+      const distance = labelPosition.distanceTo(camera.position);
+      const maxDistance = 150;
+      const minOpacity = 0.2;
+      const maxOpacity = 0.85;
+      
+      if (distance > maxDistance) {
+        planet.label.style.opacity = '0';
+      } else {
+        const opacity = maxOpacity - (distance / maxDistance) * (maxOpacity - minOpacity);
+        planet.label.style.opacity = opacity.toString();
+      }
+    }
+  });
 
   raycaster.setFromCamera(mouse, camera);
 const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
