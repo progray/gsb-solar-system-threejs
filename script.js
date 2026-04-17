@@ -71,6 +71,18 @@ const planetsData = [
 // === Create Planets + UI ===
 const controlsDiv = document.getElementById('controls');
 const planets = [];
+const TRAIL_LENGTH = 100;
+
+const planetColors = {
+  "Mercury": 0x8c7853,
+  "Venus": 0xffc649,
+  "Earth": 0x6b93d6,
+  "Mars": 0xc1440e,
+  "Jupiter": 0xd8ca9d,
+  "Saturn": 0xfad5a5,
+  "Uranus": 0x4fd0e7,
+  "Neptune": 0x4b70dd
+};
 
 planetsData.forEach((data) => {
   const geometry = new THREE.SphereGeometry(data.size, 32, 32);
@@ -78,6 +90,36 @@ planetsData.forEach((data) => {
   const material = new THREE.MeshStandardMaterial({ map: texture });
   const mesh = new THREE.Mesh(geometry, material);
   scene.add(mesh);
+
+  // Create trail
+  const trailGeometry = new THREE.BufferGeometry();
+  const trailPositions = new Float32Array(TRAIL_LENGTH * 3);
+  const trailColors = new Float32Array(TRAIL_LENGTH * 3);
+  
+  const color = new THREE.Color(planetColors[data.name]);
+  
+  for (let i = 0; i < TRAIL_LENGTH; i++) {
+    trailPositions[i * 3] = 0;
+    trailPositions[i * 3 + 1] = 0;
+    trailPositions[i * 3 + 2] = 0;
+    
+    const alpha = 1 - (i / TRAIL_LENGTH);
+    trailColors[i * 3] = color.r * alpha;
+    trailColors[i * 3 + 1] = color.g * alpha;
+    trailColors[i * 3 + 2] = color.b * alpha;
+  }
+  
+  trailGeometry.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+  trailGeometry.setAttribute('color', new THREE.BufferAttribute(trailColors, 3));
+  
+  const trailMaterial = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.8
+  });
+  
+  const trail = new THREE.Line(trailGeometry, trailMaterial);
+  scene.add(trail);
 
   // UI slider
   const label = document.createElement('label');
@@ -96,6 +138,8 @@ planetsData.forEach((data) => {
   planets.push({
     name: data.name,
     mesh: mesh,
+    trail: trail,
+    trailPositions: [],
     radius: data.radius,
     angle: Math.random() * Math.PI * 2,
     getSpeed: () => parseFloat(slider.value)
@@ -155,6 +199,33 @@ function animate() {
       planet.angle += planet.getSpeed();
       planet.mesh.position.x = planet.radius * Math.cos(planet.angle);
       planet.mesh.position.z = planet.radius * Math.sin(planet.angle);
+      
+      // Update trail
+      const currentPos = planet.mesh.position.clone();
+      planet.trailPositions.unshift(currentPos);
+      
+      if (planet.trailPositions.length > TRAIL_LENGTH) {
+        planet.trailPositions.pop();
+      }
+      
+      const positions = planet.trail.geometry.attributes.position.array;
+      for (let i = 0; i < planet.trailPositions.length; i++) {
+        positions[i * 3] = planet.trailPositions[i].x;
+        positions[i * 3 + 1] = planet.trailPositions[i].y;
+        positions[i * 3 + 2] = planet.trailPositions[i].z;
+      }
+      
+      // Fill remaining positions with last position to avoid gaps
+      for (let i = planet.trailPositions.length; i < TRAIL_LENGTH; i++) {
+        if (planet.trailPositions.length > 0) {
+          const lastPos = planet.trailPositions[planet.trailPositions.length - 1];
+          positions[i * 3] = lastPos.x;
+          positions[i * 3 + 1] = lastPos.y;
+          positions[i * 3 + 2] = lastPos.z;
+        }
+      }
+      
+      planet.trail.geometry.attributes.position.needsUpdate = true;
     });
   }
 
