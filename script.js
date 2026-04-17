@@ -141,10 +141,47 @@ const tooltip = document.getElementById("tooltip");
 const planetNameEl = document.getElementById("planetName");
 const planetDetailsEl = document.getElementById("planetDetails");
 
+// === Post-processing Setup for Outline Effect ===
+let composer;
+let outlinePass;
+let fxaaPass;
+
+function initPostProcessing() {
+  composer = new THREE.EffectComposer(renderer);
+  
+  const renderPass = new THREE.RenderPass(scene, camera);
+  composer.addPass(renderPass);
+  
+  outlinePass = new THREE.OutlinePass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    scene,
+    camera
+  );
+  
+  outlinePass.edgeStrength = 3.0;
+  outlinePass.edgeGlow = 0.5;
+  outlinePass.edgeThickness = 1.0;
+  outlinePass.pulsePeriod = 0;
+  outlinePass.visibleEdgeColor.set(0x00ffff);
+  outlinePass.hiddenEdgeColor.set(0x00ffff);
+  outlinePass.blur = true;
+  outlinePass.xRay = false;
+  
+  composer.addPass(outlinePass);
+  
+  fxaaPass = new THREE.ShaderPass(THREE.FXAAShader);
+  fxaaPass.material.uniforms['resolution'].value.x = 1 / window.innerWidth;
+  fxaaPass.material.uniforms['resolution'].value.y = 1 / window.innerHeight;
+  composer.addPass(fxaaPass);
+}
+
 window.addEventListener("mousemove", (event) => {
   mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 });
+
+// === Initialize Post-processing ===
+initPostProcessing();
 
 // === Animate ===
 function animate() {
@@ -161,34 +198,35 @@ function animate() {
   controls.update();
 
   raycaster.setFromCamera(mouse, camera);
-const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
+  const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
 
-if (intersects.length > 0) {
-  const intersected = intersects[0].object;
-  const planet = planets.find(p => p.mesh === intersected);
+  if (intersects.length > 0) {
+    const intersected = intersects[0].object;
+    const planet = planets.find(p => p.mesh === intersected);
 
-  if (planet) {
-    // Update tooltip
-    planetNameEl.textContent = planet.name;
-    planetDetailsEl.innerHTML = `
-      Radius: ${planet.radius} AU<br>
-      Speed: ${planet.getSpeed().toFixed(3)}
-    `;
+    if (planet) {
+      planetNameEl.textContent = planet.name;
+      planetDetailsEl.innerHTML = `
+        Radius: ${planet.radius} AU<br>
+        Speed: ${planet.getSpeed().toFixed(3)}
+      `;
 
-    // Convert 3D position to 2D screen position
-    const vector = planet.mesh.position.clone().project(camera);
-    const screenX = (vector.x + 1) / 2 * window.innerWidth;
-    const screenY = (-vector.y + 1) / 2 * window.innerHeight;
+      const vector = planet.mesh.position.clone().project(camera);
+      const screenX = (vector.x + 1) / 2 * window.innerWidth;
+      const screenY = (-vector.y + 1) / 2 * window.innerHeight;
 
-    tooltip.style.left = `${screenX - 50}px`; // shift left slightly for center alignment
-    tooltip.style.top = `${screenY - 70}px`;  // move above the planet
-    tooltip.classList.remove("hidden");
+      tooltip.style.left = `${screenX - 50}px`;
+      tooltip.style.top = `${screenY - 70}px`;
+      tooltip.classList.remove("hidden");
+      
+      outlinePass.selectedObjects = [planet.mesh];
+    }
+  } else {
+    tooltip.classList.add("hidden");
+    outlinePass.selectedObjects = [];
   }
-} else {
-  tooltip.classList.add("hidden");
-}
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 animate();
@@ -198,4 +236,9 @@ window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  if (fxaaPass) {
+    fxaaPass.material.uniforms['resolution'].value.x = 1 / window.innerWidth;
+    fxaaPass.material.uniforms['resolution'].value.y = 1 / window.innerHeight;
+  }
 });
