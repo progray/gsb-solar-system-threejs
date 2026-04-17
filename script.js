@@ -141,33 +141,32 @@ const tooltip = document.getElementById("tooltip");
 const planetNameEl = document.getElementById("planetName");
 const planetDetailsEl = document.getElementById("planetDetails");
 
-// === Outline Effect for Hover Highlight ===
-let outlineMeshes = [];
+// === Post-processing Setup for Outline Effect ===
+let composer;
+let outlinePass;
 
-function createOutlineMesh(planet) {
-  const outlineGeometry = planet.mesh.geometry.clone();
-  const outlineMaterial = new THREE.MeshBasicMaterial({
-    color: 0x00ffff,
-    side: THREE.BackSide,
-    transparent: true,
-    opacity: 0.6
-  });
-  const outlineMesh = new THREE.Mesh(outlineGeometry, outlineMaterial);
-  outlineMesh.scale.setScalar(1.2);
-  outlineMesh.position.copy(planet.mesh.position);
-  outlineMesh.visible = false;
-  scene.add(outlineMesh);
-  return outlineMesh;
-}
-
-function initOutlineMeshes() {
-  planets.forEach((planet) => {
-    const outlineMesh = createOutlineMesh(planet);
-    outlineMeshes.push({
-      planet: planet,
-      mesh: outlineMesh
-    });
-  });
+function initPostProcessing() {
+  composer = new THREE.EffectComposer(renderer);
+  
+  const renderPass = new THREE.RenderPass(scene, camera);
+  composer.addPass(renderPass);
+  
+  outlinePass = new THREE.OutlinePass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    scene,
+    camera
+  );
+  
+  outlinePass.edgeStrength = 3.0;
+  outlinePass.edgeGlow = 0.5;
+  outlinePass.edgeThickness = 1.0;
+  outlinePass.pulsePeriod = 0;
+  outlinePass.visibleEdgeColor.set(0x00ffff);
+  outlinePass.hiddenEdgeColor.set(0x00ffff);
+  outlinePass.blur = true;
+  outlinePass.xRay = false;
+  
+  composer.addPass(outlinePass);
 }
 
 window.addEventListener("mousemove", (event) => {
@@ -175,8 +174,8 @@ window.addEventListener("mousemove", (event) => {
   mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 });
 
-// === Initialize Outline Meshes ===
-initOutlineMeshes();
+// === Initialize Post-processing ===
+initPostProcessing();
 
 // === Animate ===
 function animate() {
@@ -187,12 +186,6 @@ function animate() {
       planet.angle += planet.getSpeed();
       planet.mesh.position.x = planet.radius * Math.cos(planet.angle);
       planet.mesh.position.z = planet.radius * Math.sin(planet.angle);
-      
-      // Update outline mesh position to follow planet
-      const outlineMesh = outlineMeshes.find(om => om.planet === planet);
-      if (outlineMesh) {
-        outlineMesh.mesh.position.copy(planet.mesh.position);
-      }
     });
   }
 
@@ -201,43 +194,33 @@ function animate() {
   raycaster.setFromCamera(mouse, camera);
   const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
 
-  // Hide all outline meshes first
-  outlineMeshes.forEach(om => {
-    om.mesh.visible = false;
-  });
-
   if (intersects.length > 0) {
     const intersected = intersects[0].object;
     const planet = planets.find(p => p.mesh === intersected);
 
     if (planet) {
-      // Update tooltip
       planetNameEl.textContent = planet.name;
       planetDetailsEl.innerHTML = `
         Radius: ${planet.radius} AU<br>
         Speed: ${planet.getSpeed().toFixed(3)}
       `;
 
-      // Convert 3D position to 2D screen position
       const vector = planet.mesh.position.clone().project(camera);
       const screenX = (vector.x + 1) / 2 * window.innerWidth;
       const screenY = (-vector.y + 1) / 2 * window.innerHeight;
 
-      tooltip.style.left = `${screenX - 50}px`; // shift left slightly for center alignment
-      tooltip.style.top = `${screenY - 70}px`;  // move above the planet
+      tooltip.style.left = `${screenX - 50}px`;
+      tooltip.style.top = `${screenY - 70}px`;
       tooltip.classList.remove("hidden");
       
-      // Show outline for hovered planet
-      const outlineMesh = outlineMeshes.find(om => om.planet === planet);
-      if (outlineMesh) {
-        outlineMesh.mesh.visible = true;
-      }
+      outlinePass.selectedObjects = [planet.mesh];
     }
   } else {
     tooltip.classList.add("hidden");
+    outlinePass.selectedObjects = [];
   }
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 animate();
@@ -247,4 +230,5 @@ window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
 });
