@@ -58,31 +58,20 @@ scene.add(sun);
 
 // === Planet Data ===
 const planetsData = [
-  { name: "Mercury", texture: "mercury.jpg", size: 0.5, radius: 8, speed: 0.02 },
-  { name: "Venus",   texture: "venus.jpg",   size: 0.9, radius: 11, speed: 0.015 },
-  { name: "Earth",   texture: "earth.jpg",   size: 1.0, radius: 15, speed: 0.012 },
-  { name: "Mars",    texture: "mars.jpg",    size: 0.8, radius: 18, speed: 0.010 },
-  { name: "Jupiter", texture: "jupiter.jpg", size: 2.5, radius: 25, speed: 0.007 },
-  { name: "Saturn",  texture: "saturn.jpg",  size: 2.0, radius: 32, speed: 0.005 },
-  { name: "Uranus",  texture: "uranus.jpg",  size: 1.5, radius: 38, speed: 0.004 },
-  { name: "Neptune", texture: "neptune.jpg", size: 1.5, radius: 44, speed: 0.003 }
+  { name: "Mercury", texture: "mercury.jpg", size: 0.5, radius: 8, speed: 0.02, color: 0x8c7853 },
+  { name: "Venus",   texture: "venus.jpg",   size: 0.9, radius: 11, speed: 0.015, color: 0xffc649 },
+  { name: "Earth",   texture: "earth.jpg",   size: 1.0, radius: 15, speed: 0.012, color: 0x6b93d6 },
+  { name: "Mars",    texture: "mars.jpg",    size: 0.8, radius: 18, speed: 0.010, color: 0xc1440e },
+  { name: "Jupiter", texture: "jupiter.jpg", size: 2.5, radius: 25, speed: 0.007, color: 0xd8ca9d },
+  { name: "Saturn",  texture: "saturn.jpg",  size: 2.0, radius: 32, speed: 0.005, color: 0xfad5a5 },
+  { name: "Uranus",  texture: "uranus.jpg",  size: 1.5, radius: 38, speed: 0.004, color: 0x4fd0e7 },
+  { name: "Neptune", texture: "neptune.jpg", size: 1.5, radius: 44, speed: 0.003, color: 0x4b70dd }
 ];
 
 // === Create Planets + UI ===
 const controlsDiv = document.getElementById('controls');
 const planets = [];
 const TRAIL_LENGTH = 100;
-
-const planetColors = {
-  "Mercury": 0x8c7853,
-  "Venus": 0xffc649,
-  "Earth": 0x6b93d6,
-  "Mars": 0xc1440e,
-  "Jupiter": 0xd8ca9d,
-  "Saturn": 0xfad5a5,
-  "Uranus": 0x4fd0e7,
-  "Neptune": 0x4b70dd
-};
 
 planetsData.forEach((data) => {
   const geometry = new THREE.SphereGeometry(data.size, 32, 32);
@@ -96,7 +85,7 @@ planetsData.forEach((data) => {
   const trailPositions = new Float32Array(TRAIL_LENGTH * 3);
   const trailColors = new Float32Array(TRAIL_LENGTH * 3);
   
-  const color = new THREE.Color(planetColors[data.name]);
+  const baseColor = new THREE.Color(data.color);
   
   for (let i = 0; i < TRAIL_LENGTH; i++) {
     trailPositions[i * 3] = 0;
@@ -104,9 +93,9 @@ planetsData.forEach((data) => {
     trailPositions[i * 3 + 2] = 0;
     
     const alpha = 1 - (i / TRAIL_LENGTH);
-    trailColors[i * 3] = color.r * alpha;
-    trailColors[i * 3 + 1] = color.g * alpha;
-    trailColors[i * 3 + 2] = color.b * alpha;
+    trailColors[i * 3] = baseColor.r * alpha;
+    trailColors[i * 3 + 1] = baseColor.g * alpha;
+    trailColors[i * 3 + 2] = baseColor.b * alpha;
   }
   
   trailGeometry.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
@@ -140,6 +129,7 @@ planetsData.forEach((data) => {
     mesh: mesh,
     trail: trail,
     trailPositions: [],
+    baseColor: baseColor,
     radius: data.radius,
     angle: Math.random() * Math.PI * 2,
     getSpeed: () => parseFloat(slider.value)
@@ -209,13 +199,21 @@ function animate() {
       }
       
       const positions = planet.trail.geometry.attributes.position.array;
+      const colors = planet.trail.geometry.attributes.color.array;
+      
       for (let i = 0; i < planet.trailPositions.length; i++) {
         positions[i * 3] = planet.trailPositions[i].x;
         positions[i * 3 + 1] = planet.trailPositions[i].y;
         positions[i * 3 + 2] = planet.trailPositions[i].z;
+        
+        // Dynamic fade: newest (i=0) is brightest, oldest is dimmest
+        const alpha = 1 - (i / planet.trailPositions.length);
+        colors[i * 3] = planet.baseColor.r * alpha;
+        colors[i * 3 + 1] = planet.baseColor.g * alpha;
+        colors[i * 3 + 2] = planet.baseColor.b * alpha;
       }
       
-      // Fill remaining positions with last position to avoid gaps
+      // Fill remaining positions with last position and transparent color
       for (let i = planet.trailPositions.length; i < TRAIL_LENGTH; i++) {
         if (planet.trailPositions.length > 0) {
           const lastPos = planet.trailPositions[planet.trailPositions.length - 1];
@@ -223,9 +221,13 @@ function animate() {
           positions[i * 3 + 1] = lastPos.y;
           positions[i * 3 + 2] = lastPos.z;
         }
+        colors[i * 3] = 0;
+        colors[i * 3 + 1] = 0;
+        colors[i * 3 + 2] = 0;
       }
       
       planet.trail.geometry.attributes.position.needsUpdate = true;
+      planet.trail.geometry.attributes.color.needsUpdate = true;
     });
   }
 
