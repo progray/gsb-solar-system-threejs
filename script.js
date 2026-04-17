@@ -102,17 +102,51 @@ planetsData.forEach((data) => {
   });
 });
 
-// === Pause Button ===
+// === Time Control ===
+let timeSpeed = 1.0;
 let isPaused = false;
-const toggleBtn = document.getElementById('toggleBtn');
-toggleBtn.addEventListener('click', () => {
-  isPaused = !isPaused;
-  toggleBtn.textContent = isPaused ? "Resume" : "Pause";
+
+// Time speed slider
+const timeSpeedSlider = document.getElementById('timeSpeedSlider');
+const speedValue = document.getElementById('speedValue');
+
+timeSpeedSlider.addEventListener('input', () => {
+  timeSpeed = parseFloat(timeSpeedSlider.value);
+  speedValue.textContent = `${timeSpeed.toFixed(1)}x`;
 });
+
+// Play/Pause button (new panel)
+const playPauseBtn = document.getElementById('playPauseBtn');
+const btnIcon = playPauseBtn.querySelector('.btn-icon');
+const btnText = playPauseBtn.querySelector('.btn-text');
+
+function updatePlayPauseUI() {
+  if (isPaused) {
+    btnIcon.textContent = '▶';
+    btnText.textContent = '播放';
+    toggleBtn.textContent = "Resume";
+  } else {
+    btnIcon.textContent = '⏸';
+    btnText.textContent = '暂停';
+    toggleBtn.textContent = "Pause";
+  }
+}
+
+function togglePlayPause() {
+  isPaused = !isPaused;
+  updatePlayPauseUI();
+}
+
+playPauseBtn.addEventListener('click', togglePlayPause);
+
+// Original pause button (sync with new one)
+const toggleBtn = document.getElementById('toggleBtn');
+toggleBtn.addEventListener('click', togglePlayPause);
 
 // === Theme Toggle ===
 const themeToggleBtn = document.getElementById('themeToggleBtn');
 const controlsContainer = document.getElementById('controls');
+const timeControlPanel = document.getElementById('time-control-panel');
 let isDarkMode = false;
 themeToggleBtn.addEventListener('click', () => {
   isDarkMode = !isDarkMode;
@@ -122,10 +156,12 @@ themeToggleBtn.addEventListener('click', () => {
   if (isDarkMode) {
     controlsContainer.classList.remove('light');
     controlsContainer.classList.add('dark');
+    timeControlPanel.classList.remove('light');
     document.body.style.backgroundColor = '#000';
   } else {
     controlsContainer.classList.remove('dark');
     controlsContainer.classList.add('light');
+    timeControlPanel.classList.add('light');
     document.body.style.backgroundColor = '#fff';
   }
 });
@@ -152,7 +188,7 @@ function animate() {
 
   if (!isPaused) {
     planets.forEach((planet) => {
-      planet.angle += planet.getSpeed();
+      planet.angle += planet.getSpeed() * timeSpeed;
       planet.mesh.position.x = planet.radius * Math.cos(planet.angle);
       planet.mesh.position.z = planet.radius * Math.sin(planet.angle);
     });
