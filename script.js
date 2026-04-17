@@ -144,6 +144,7 @@ const planetDetailsEl = document.getElementById("planetDetails");
 // === Post-processing Setup for Outline Effect ===
 let composer;
 let outlinePass;
+let fxaaPass;
 
 function initPostProcessing() {
   composer = new THREE.EffectComposer(renderer);
@@ -167,6 +168,11 @@ function initPostProcessing() {
   outlinePass.xRay = false;
   
   composer.addPass(outlinePass);
+  
+  fxaaPass = new THREE.ShaderPass(THREE.FXAAShader);
+  fxaaPass.material.uniforms['resolution'].value.x = 1 / window.innerWidth;
+  fxaaPass.material.uniforms['resolution'].value.y = 1 / window.innerHeight;
+  composer.addPass(fxaaPass);
 }
 
 window.addEventListener("mousemove", (event) => {
@@ -231,4 +237,8 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
+  if (fxaaPass) {
+    fxaaPass.material.uniforms['resolution'].value.x = 1 / window.innerWidth;
+    fxaaPass.material.uniforms['resolution'].value.y = 1 / window.innerHeight;
+  }
 });
