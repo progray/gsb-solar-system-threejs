@@ -141,10 +141,42 @@ const tooltip = document.getElementById("tooltip");
 const planetNameEl = document.getElementById("planetName");
 const planetDetailsEl = document.getElementById("planetDetails");
 
+// === Outline Effect for Hover Highlight ===
+let outlineMeshes = [];
+
+function createOutlineMesh(planet) {
+  const outlineGeometry = planet.mesh.geometry.clone();
+  const outlineMaterial = new THREE.MeshBasicMaterial({
+    color: 0x00ffff,
+    side: THREE.BackSide,
+    transparent: true,
+    opacity: 0.6
+  });
+  const outlineMesh = new THREE.Mesh(outlineGeometry, outlineMaterial);
+  outlineMesh.scale.setScalar(1.2);
+  outlineMesh.position.copy(planet.mesh.position);
+  outlineMesh.visible = false;
+  scene.add(outlineMesh);
+  return outlineMesh;
+}
+
+function initOutlineMeshes() {
+  planets.forEach((planet) => {
+    const outlineMesh = createOutlineMesh(planet);
+    outlineMeshes.push({
+      planet: planet,
+      mesh: outlineMesh
+    });
+  });
+}
+
 window.addEventListener("mousemove", (event) => {
   mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 });
+
+// === Initialize Outline Meshes ===
+initOutlineMeshes();
 
 // === Animate ===
 function animate() {
@@ -155,38 +187,55 @@ function animate() {
       planet.angle += planet.getSpeed();
       planet.mesh.position.x = planet.radius * Math.cos(planet.angle);
       planet.mesh.position.z = planet.radius * Math.sin(planet.angle);
+      
+      // Update outline mesh position to follow planet
+      const outlineMesh = outlineMeshes.find(om => om.planet === planet);
+      if (outlineMesh) {
+        outlineMesh.mesh.position.copy(planet.mesh.position);
+      }
     });
   }
 
   controls.update();
 
   raycaster.setFromCamera(mouse, camera);
-const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
+  const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
 
-if (intersects.length > 0) {
-  const intersected = intersects[0].object;
-  const planet = planets.find(p => p.mesh === intersected);
+  // Hide all outline meshes first
+  outlineMeshes.forEach(om => {
+    om.mesh.visible = false;
+  });
 
-  if (planet) {
-    // Update tooltip
-    planetNameEl.textContent = planet.name;
-    planetDetailsEl.innerHTML = `
-      Radius: ${planet.radius} AU<br>
-      Speed: ${planet.getSpeed().toFixed(3)}
-    `;
+  if (intersects.length > 0) {
+    const intersected = intersects[0].object;
+    const planet = planets.find(p => p.mesh === intersected);
 
-    // Convert 3D position to 2D screen position
-    const vector = planet.mesh.position.clone().project(camera);
-    const screenX = (vector.x + 1) / 2 * window.innerWidth;
-    const screenY = (-vector.y + 1) / 2 * window.innerHeight;
+    if (planet) {
+      // Update tooltip
+      planetNameEl.textContent = planet.name;
+      planetDetailsEl.innerHTML = `
+        Radius: ${planet.radius} AU<br>
+        Speed: ${planet.getSpeed().toFixed(3)}
+      `;
 
-    tooltip.style.left = `${screenX - 50}px`; // shift left slightly for center alignment
-    tooltip.style.top = `${screenY - 70}px`;  // move above the planet
-    tooltip.classList.remove("hidden");
+      // Convert 3D position to 2D screen position
+      const vector = planet.mesh.position.clone().project(camera);
+      const screenX = (vector.x + 1) / 2 * window.innerWidth;
+      const screenY = (-vector.y + 1) / 2 * window.innerHeight;
+
+      tooltip.style.left = `${screenX - 50}px`; // shift left slightly for center alignment
+      tooltip.style.top = `${screenY - 70}px`;  // move above the planet
+      tooltip.classList.remove("hidden");
+      
+      // Show outline for hovered planet
+      const outlineMesh = outlineMeshes.find(om => om.planet === planet);
+      if (outlineMesh) {
+        outlineMesh.mesh.visible = true;
+      }
+    }
+  } else {
+    tooltip.classList.add("hidden");
   }
-} else {
-  tooltip.classList.add("hidden");
-}
 
   renderer.render(scene, camera);
 }
